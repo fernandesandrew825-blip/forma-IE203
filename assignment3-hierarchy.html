@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORMA | Assignment 3 — Interactive Layered LogicChart</title>
+<meta name="description" content="FORMA A0 to A114 interactive four-layer engineering process model with clearer role ownership and I/C/O/R process records">
+<style>
+:root{--ink:#23362c;--muted:#526258;--brand:#365a45;--line:#d3ded4;--paper:#f8f8f3;--panel:#fffefa;--accent:#94bca5;--soft:#e7efe6}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f3f5f1;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.55}button,select{font:inherit}a{color:#315d45}
+.screen{max-width:1660px;margin:0 auto;padding:18px 17px 14px}
+.toolhead{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center;padding:15px 19px;border-radius:14px;background:#243e31;color:#fff}
+.top-kicker{font-size:11px;letter-spacing:.15em;font-weight:800;color:#bcd9c4}.toolhead h1{font-size:clamp(19px,2.5vw,27px);margin:2px 0 3px;line-height:1.16}.toolhead p{margin:0;color:#d4e4d8;font-size:12px;max-width:720px}.toolhead a{background:#e3ede1;color:#264432;text-decoration:none;padding:11px 15px;border-radius:9px;font-size:12px;font-weight:850;white-space:nowrap}.toolhead a:hover{background:#fff}
+.chipbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 0}
+.chipbar button,.toolbar button,.toolbar a,.role-control select{border:1px solid #c8d4c9;color:#324e3d;background:#fffefa;border-radius:9px;padding:9px 12px;cursor:pointer;font-weight:750;font-size:12px;text-decoration:none;line-height:1.2}.chipbar button:hover,.toolbar button:hover,.toolbar a:hover{border-color:#6c9579;background:#eaf4ec}.chipbar button.active{background:#365d45;color:#fff;border-color:#365d45}.chipbar .mini{font-size:12px;color:var(--muted);font-weight:650;margin-left:5px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+.diagram-pane,.detail-pane{border:1px solid var(--line);background:var(--panel);border-radius:15px;box-shadow:0 9px 28px #203a2b0c;overflow:hidden}
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;border-bottom:1px solid #d7dfd6;background:#f1f4ef;padding:9px 12px;min-height:52px}.toolbar .spacer{flex:1}.toolbar .control-sm{padding:8px 11px}.toolbar .hint{font-size:11px;color:#5d6a60}
+.canvas-host{touch-action:pan-y;position:relative;overflow:hidden;background:#faf9f6}#formaLayeredSvg{width:100%;height:auto;display:block;user-select:none;min-width:0}#formaLayeredSvg.dragging{cursor:grabbing}#formaLayeredSvg:not(.dragging){cursor:grab}#formaLayeredSvg .layer-obj{cursor:pointer}
+.diagram-footer{padding:10px 14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted);background:#f7f8f4}
+.detail-pane{position:sticky;top:16px}.detail-head{padding:16px 18px 15px;background:#e3ede4;border-bottom:1px solid #c2d8c7}.smallcaps{letter-spacing:.12em;font-size:10px;text-transform:uppercase;font-weight:900;color:#4c7159}.detail-head .node-code{display:inline-flex;align-items:center;background:#355945;color:white;border-radius:7px;padding:3px 9px;font-weight:900;font-size:16px;margin:8px 0 2px}.detail-head h2{font-size:18px;line-height:1.2;margin:9px 0 6px}.detail-head .owner{color:#355943;font-size:12px;font-weight:800;margin:0}
+.detail-scroll{max-height:820px;overflow-y:auto;padding:14px 17px 18px}.trace{font-size:11px;color:#4d6756;font-weight:750;display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.trace button{border:0;padding:0;background:none;color:#286546;cursor:pointer;font-weight:850;text-decoration:underline}.detail-scroll .description{font-size:13px;line-height:1.63;margin:0 0 15px}.subhead{margin:14px 0 6px;font-size:11px;color:#557262;letter-spacing:.095em;text-transform:uppercase;font-weight:900}.role-list{font-size:12px;margin:0 0 12px;padding-left:17px}.handoff{padding:11px;background:#f2f5ed;border-left:3px solid #60846b;border-radius:5px;font-size:12px;line-height:1.5}
+.iocri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.io-card{border:1px solid #d7ded6;border-radius:9px;padding:10px;background:#fff}.io-title{font-size:12px;font-weight:900;color:#355843;margin-bottom:4px}.io-card ul{padding-left:15px;margin:3px 0 0;font-size:11px;color:#3f5145;line-height:1.5}.io-card li{margin-bottom:3px}.io-card:nth-child(1){border-left:4px solid #648fa8}.io-card:nth-child(2){border-left:4px solid #bc8a53}.io-card:nth-child(3){border-left:4px solid #4b9364}.io-card:nth-child(4){border-left:4px solid #8366a6}
+.artifacts{font-size:12px;border-top:1px solid #dce5dc;padding-top:10px;margin-top:14px}.badge{display:inline-flex;background:#e6eee6;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:800;margin-right:4px}.fine{font-size:11px;color:#607064}
+.layer-guide{background:#fffefa;border:1px solid var(--line);border-radius:14px;padding:17px 19px;margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.layer-guide h3{margin:0 0 8px;font-size:14px}.layer-guide p{font-size:12px;line-height:1.65;color:#47584b;margin:0}.layer-guide a{font-weight:800}.guide-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.guide-tags span{display:inline-flex;border-radius:7px;padding:6px 9px;background:#eff4ee;font-weight:750;font-size:11px}
+.parent-nav{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.parent-nav button{border:1px solid #b7ccb9;color:#315741;background:#f7faf5;border-radius:8px;padding:6px 9px;font-weight:850;cursor:pointer;font-size:11px}.parent-nav button:hover{background:#d6e8d9}
+@media(max-width:1250px){.workspace{grid-template-columns:1fr}.detail-pane{position:static}.detail-scroll{max-height:none}.iocri{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.screen{padding:8px 7px 20px}.toolhead{border-radius:9px}.chipbar{padding:10px 0}.toolbar .hint{display:none}.detail-head h2{font-size:19px}.iocri,.layer-guide{grid-template-columns:repeat(2,minmax(0,1fr))}.layer-guide{gap:10px}.toolhead a{width:100%;text-align:center}}
+@media(max-width:470px){.iocri,.layer-guide{grid-template-columns:1fr}.toolbar{gap:5px}.toolbar .control-sm{padding:8px 9px}}
+@media print{.toolhead,.chipbar,.toolbar,.detail-pane,.diagram-footer,.layer-guide{display:none}.workspace{display:block}.diagram-pane{border:0;box-shadow:none}body{background:white}.screen{max-width:none;padding:0}}
+
+/* V4: concise navigation + progressive technical detail */
+.guidebar{display:flex;align-items:flex-end;flex-wrap:wrap;gap:11px;background:#fffefa;border:1px solid #cdd9cf;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.jump{display:flex;flex-direction:column;gap:4px;min-width:205px;flex:1 1 235px}.jump label{font-size:11px;letter-spacing:.045em;text-transform:uppercase;font-weight:850;color:#42634d}
+.jump select{border:1px solid #aabfb0;background:white;color:#21372a;border-radius:8px;min-height:40px;padding:8px;width:100%;font-size:12px}
+.jump-actions{display:flex;gap:6px;align-items:center}.jump-actions button{background:#e8f0e8;color:#254a35;border:1px solid #b9cdbb;border-radius:8px;padding:10px 11px;font-weight:750;cursor:pointer;min-height:40px;font-size:12px}
+.jump-actions button:hover{background:#d3e5d5}.jump-actions button:disabled{opacity:.4;cursor:not-allowed}
+.role-status{font-size:11px;color:#596d5f;flex:1 1 260px;max-width:330px;line-height:1.4;padding-bottom:5px}
+.at-a-glance{border:1px solid #bfd5c1;background:#edf5ed;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.primary-output{font-weight:800;color:#204e34;margin:5px 0 0;font-size:14px;line-height:1.3}
+.technical-detail{border:1px solid #cddbd0;border-radius:9px;background:#fff;margin-top:14px}.technical-detail summary{font-weight:850;font-size:12px;padding:12px 13px;cursor:pointer;color:#365e46;background:#f1f6ef;border-radius:9px}.technical-content{padding:5px 12px 13px}.technical-detail[open] summary{border-radius:9px 9px 0 0;border-bottom:1px solid #d5dfd5}
+.glossary{margin-top:14px;border:1px solid #d4dfd6;background:#fffefa;border-radius:12px;padding:13px 16px}.glossary summary{font-weight:800;color:#315b42;cursor:pointer}.glossary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin-top:13px}.glossary-grid div{display:flex;flex-direction:column;gap:2px}.glossary-grid b{font-size:12px}.glossary-grid span{font-size:11px;color:#506154}
+@media(max-width:760px){.jump-actions{flex-wrap:wrap}.role-status{max-width:none}.glossary-grid{grid-template-columns:1fr}}
+@media print{.guidebar,.glossary{display:none}}
+</style></head><body>
+<div class="screen">
+<header class="toolhead"><div><div class="top-kicker">FORMA · INDUSTRIAL ENGINEERING · ASSIGNMENT 03</div><h1>Layered LogicChart · Clear Engineering Responsibilities</h1><p>Follow a process from parent to task. Select any card to see who owns it, what it produces, and what comes next.</p></div></header>
+<div class="chipbar" role="group" aria-label="Highlight a process level">
+<span class="mini">VIEW:</span>
+<button type="button" class="active" data-layer="all" aria-pressed="true">All 4 layers</button>
+<button type="button" data-layer="0" aria-pressed="false">0 · Parent</button>
+<button type="button" data-layer="1" aria-pressed="false">1 · Factory systems</button>
+<button type="button" data-layer="2" aria-pressed="false">2 · Requirements</button>
+<button type="button" data-layer="3" aria-pressed="false">3 · Configuration detail</button>
+<span class="mini">SELECT A BOX OR USE THE GUIDED NAVIGATION BELOW</span>
+</div>
+<div class="guidebar" aria-label="Engineering process navigation">
+  <div class="jump"><label for="processJump">Jump to a process</label><select id="processJump" aria-label="Jump to process"></select></div>
+  <div class="jump"><label for="roleFilter">Find my engineering role</label><select id="roleFilter" aria-label="Highlight processes assigned to an engineering role"><option value="">All engineering roles</option></select></div>
+  <div class="jump-actions"><button type="button" id="previousProcess">← Previous</button><button type="button" id="nextProcess">Next →</button><button type="button" id="clearFilters">Clear filters</button></div>
+  <span class="role-status" id="roleStatus" aria-live="polite">Select a process or choose a role to locate its engineering contributions.</span>
+</div>
+<div class="workspace">
+<div class="diagram-pane">
+<div class="toolbar"><strong class="smallcaps" style="margin-right:5px">Graphical model</strong>
+<button class="control-sm" id="zoomOut" title="Zoom out" type="button">−</button><button class="control-sm" id="zoomReset" title="Reset zoom" type="button">Fit</button><button class="control-sm" id="zoomIn" title="Zoom in" type="button">+</button>
+<button class="control-sm" id="focusToggle" aria-pressed="false" type="button">Focus selected branch</button><button class="control-sm" id="centerBranch" type="button">Center branch</button>
+<div class="spacer"></div><button type="button" id="downloadHierarchySvg">Export current diagram · SVG</button>
+<span class="hint">Wheel = zoom · Drag blank area = pan</span></div>
+<div class="canvas-host" id="canvasHost" aria-label="Interactive hierarchy diagram">
+<svg xmlns="http://www.w3.org/2000/svg" id="formaLayeredSvg" viewBox="0 0 1720 1484" role="img" aria-labelledby="layeredChartTitle layeredChartDesc" aria-label="Interactive four-layer FORMA process model with full engineering roles">
+<title id="layeredChartTitle">FORMA four-layer parent-child engineering process model</title><desc id="layeredChartDesc">A0 integrates requirements, systems analysis, design, implementation and test. Requirements decomposes into A11 through A14, and A11 into A111 through A114. Dashed connectors indicate decomposition and solid arrows indicate handoffs. Select a process to read its responsibilities, inputs, controls, outputs and resources.</desc>
+<defs>
+<filter id="planeShadow" x="-20%" y="-50%" width="150%" height="220%"><feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#324f43" flood-opacity=".10"/></filter>
+<filter id="nodeShadow" x="-20%" y="-40%" width="140%" height="210%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#243831" flood-opacity=".13"/></filter>
+<marker id="processArrow" markerWidth="8" markerHeight="8" refX="6.5" refY="3.8" orient="auto"><path d="M0,0 L7,3.8 L0,7.6" fill="none" stroke="#325444" stroke-width="1.65"/></marker>
+<marker id="feedbackArrow" markerWidth="8" markerHeight="8" refX="6.5" refY="3.8" orient="auto"><path d="M0,0 L7,3.8 L0,7.6" fill="none" stroke="#8b6552" stroke-width="1.65"/></marker>
+</defs>
+<style>
+text{font-family:Inter,Arial,'Segoe UI',sans-serif}
+.layer-obj{cursor:pointer;outline:none;transition:opacity .18s ease}
+.layer-obj .obj-face{transition:fill .18s ease,stroke .18s ease}
+.layer-obj:hover .obj-face,.layer-obj.is-selected .obj-face{fill:#fffefa;stroke:#1c4e36;stroke-width:3.5}
+.layer-obj.is-selected .select-ring{opacity:1}
+.layer-obj:focus .obj-face{stroke:#133e8a;stroke-width:4}
+.layer-obj.is-muted{opacity:.2}
+.branch-link{transition:opacity .15s ease}
+.branch-link.is-muted{opacity:.10}
+.branch-link.is-lit{opacity:1;stroke-width:3}
+
+.layer-obj.is-role-match .obj-face{stroke:#e29b3b;stroke-width:4}
+.layer-obj.is-role-match .select-ring{opacity:1;stroke:#b77822}
+</style>
+<rect width="1720" height="1484" fill="#faf9f6"/>
+<g opacity=".40" stroke="#e4e7df" stroke-width="1">
+<path d="M40 152 V1390"/>
+<path d="M100 152 V1390"/>
+<path d="M160 152 V1390"/>
+<path d="M220 152 V1390"/>
+<path d="M280 152 V1390"/>
+<path d="M340 152 V1390"/>
+<path d="M400 152 V1390"/>
+<path d="M460 152 V1390"/>
+<path d="M520 152 V1390"/>
+<path d="M580 152 V1390"/>
+<path d="M640 152 V1390"/>
+<path d="M700 152 V1390"/>
+<path d="M760 152 V1390"/>
+<path d="M820 152 V1390"/>
+<path d="M880 152 V1390"/>
+<path d="M940 152 V1390"/>
+<path d="M1000 152 V1390"/>
+<path d="M1060 152 V1390"/>
+<path d="M1120 152 V1390"/>
+<path d="M1180 152 V1390"/>
+<path d="M1240 152 V1390"/>
+<path d="M1300 152 V1390"/>
+<path d="M1360 152 V1390"/>
+<path d="M1420 152 V1390"/>
+<path d="M1480 152 V1390"/>
+<path d="M1540 152 V1390"/>
+<path d="M1600 152 V1390"/>
+<path d="M1660 152 V1390"/>
+<path d="M48 160 H1675"/>
+<path d="M48 220 H1675"/>
+<path d="M48 280 H1675"/>
+<path d="M48 340 H1675"/>
+<path d="M48 400 H1675"/>
+<path d="M48 460 H1675"/>
+<path d="M48 520 H1675"/>
+<path d="M48 580 H1675"/>
+<path d="M48 640 H1675"/>
+<path d="M48 700 H1675"/>
+<path d="M48 760 H1675"/>
+<path d="M48 820 H1675"/>
+<path d="M48 880 H1675"/>
+<path d="M48 940 H1675"/>
+<path d="M48 1000 H1675"/>
+<path d="M48 1060 H1675"/>
+<path d="M48 1120 H1675"/>
+<path d="M48 1180 H1675"/>
+<path d="M48 1240 H1675"/>
+<path d="M48 1300 H1675"/>
+<path d="M48 1360 H1675"/>
+</g>
+<rect x="46" y="28" width="1626" height="114" rx="21" fill="#233b31"/>
+<text x="76" y="68" fill="#c8e6d2" font-size="17" font-weight="850" letter-spacing="3">FORMA / IE203</text>
+<text x="76" y="109" fill="#ffffff" font-size="30" font-weight="850">NETWORKED VISUAL FACTORY · PARENT / CHILD MODEL</text>
+<rect x="1330" y="48" width="304" height="72" rx="13" fill="#365648" stroke="#698774"/>
+<text x="1348" y="75" fill="#e1f3e4" font-size="16" font-weight="800">FOUR PROCESS LEVELS</text>
+<text x="1348" y="101" fill="#c8dccd" font-size="13" font-weight="700">14 ENGINEERING OBJECTS   /   V4</text>
+<g><rect x="46" y="161" width="1626" height="42" rx="9" fill="#e9eee8" stroke="#cbd8ce"/>
+<text x="69" y="188" fill="#38604b" font-size="13" font-weight="850" letter-spacing="1">GRAPHIC LANGUAGE</text>
+<text x="280" y="188" fill="#304338" font-size="13" font-weight="750">I ← Input</text>
+<text x="429" y="188" fill="#304338" font-size="13" font-weight="750">C ↓ Control</text>
+<text x="596" y="188" fill="#304338" font-size="13" font-weight="750">O → Output</text>
+<text x="763" y="188" fill="#304338" font-size="13" font-weight="750">R ↑ Resources</text>
+<text x="1047" y="188" fill="#52685d" font-size="13" font-weight="700">- - - Decomposition</text>
+<text x="1310" y="188" fill="#52685d" font-size="13" font-weight="700">━━▶ Handoff / feedback</text>
+</g>
+<g class="layer-plane" data-layer="3"><polygon points="172,1318 1500,1318 1620,1193 292,1193" fill="#f0eafa" fill-opacity=".91" stroke="#8264a9" stroke-width="3" filter="url(#planeShadow)"/>
+<path d="M172 1318 H1500" stroke="#8264a9" stroke-width="9" opacity=".55"/>
+<path d="M172 1318 L292 1193" stroke="#8264a9" stroke-width="1.5" stroke-dasharray="9 9" opacity=".65"/>
+<rect x="99" y="1284" width="125" height="30" rx="6" fill="#8264a9"/>
+<text x="111" y="1305" fill="#ffffff" font-size="16" font-weight="850">LAYER 3</text>
+
+</g>
+<g class="layer-plane" data-layer="2"><polygon points="158,991 1493,991 1613,873 278,873" fill="#e5f3fa" fill-opacity=".91" stroke="#437fab" stroke-width="3" filter="url(#planeShadow)"/>
+<path d="M158 991 H1493" stroke="#437fab" stroke-width="9" opacity=".55"/>
+<path d="M158 991 L278 873" stroke="#437fab" stroke-width="1.5" stroke-dasharray="9 9" opacity=".65"/>
+<rect x="85" y="957" width="125" height="30" rx="6" fill="#437fab"/>
+<text x="97" y="978" fill="#ffffff" font-size="16" font-weight="850">LAYER 2</text>
+
+</g>
+<g class="layer-plane" data-layer="1"><polygon points="128,670 1500,670 1616,550 244,550" fill="#e7f3e9" fill-opacity=".91" stroke="#488964" stroke-width="3" filter="url(#planeShadow)"/>
+<path d="M128 670 H1500" stroke="#488964" stroke-width="9" opacity=".55"/>
+<path d="M128 670 L244 550" stroke="#488964" stroke-width="1.5" stroke-dasharray="9 9" opacity=".65"/>
+<rect x="55" y="636" width="125" height="30" rx="6" fill="#488964"/>
+<text x="67" y="657" fill="#ffffff" font-size="16" font-weight="850">LAYER 1</text>
+
+</g>
+<g class="layer-plane" data-layer="0"><polygon points="170,333 1490,333 1608,226 288,226" fill="#fce9e6" fill-opacity=".91" stroke="#bd6267" stroke-width="3" filter="url(#planeShadow)"/>
+<path d="M170 333 H1490" stroke="#bd6267" stroke-width="9" opacity=".55"/>
+<path d="M170 333 L288 226" stroke="#bd6267" stroke-width="1.5" stroke-dasharray="9 9" opacity=".65"/>
+<rect x="97" y="299" width="125" height="30" rx="6" fill="#bd6267"/>
+<text x="109" y="320" fill="#ffffff" font-size="16" font-weight="850">LAYER 0</text>
+
+</g>
+<g id="decompLinks" fill="none" stroke-linecap="round">
+<path class="branch-link" data-parent="A0" data-child="A1" d="M850 373 C850 468 328 468 328 563" stroke="#488964" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A0" data-child="A2" d="M850 373 C850 468 588 468 588 563" stroke="#488964" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A0" data-child="A3" d="M850 373 C850 468 848 468 848 563" stroke="#488964" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A0" data-child="A4" d="M850 373 C850 468 1108 468 1108 563" stroke="#488964" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A0" data-child="A5" d="M850 373 C850 468 1368 468 1368 563" stroke="#488964" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A1" data-child="A11" d="M328 730 C328 812 391 812 391 888" stroke="#437fab" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A1" data-child="A12" d="M328 730 C328 812 699 812 699 888" stroke="#437fab" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A1" data-child="A13" d="M328 730 C328 812 1007 812 1007 888" stroke="#437fab" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A1" data-child="A14" d="M328 730 C328 812 1315 812 1315 888" stroke="#437fab" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A11" data-child="A111" d="M391 1054 C391 1142 401 1142 401 1210" stroke="#8264a9" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A11" data-child="A112" d="M391 1054 C391 1142 710 1142 710 1210" stroke="#8264a9" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A11" data-child="A113" d="M391 1054 C391 1142 1019 1142 1019 1210" stroke="#8264a9" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+<path class="branch-link" data-parent="A11" data-child="A114" d="M391 1054 C391 1142 1328 1142 1328 1210" stroke="#8264a9" stroke-width="2.1" stroke-dasharray="7 9" opacity=".76"/>
+</g>
+<g id="flowLinks" fill="none" stroke="#335b46" stroke-width="3.2" stroke-linecap="round" marker-end="url(#processArrow)">
+<path class="branch-link" data-parent="A1" data-child="A2" d="M445 641 L465 641"/>
+<path class="branch-link" data-parent="A2" data-child="A3" d="M705 641 L725 641"/>
+<path class="branch-link" data-parent="A3" data-child="A4" d="M965 641 L985 641"/>
+<path class="branch-link" data-parent="A4" data-child="A5" d="M1225 641 L1245 641"/>
+<path class="branch-link" data-parent="A11" data-child="A12" d="M519 968 L565 968"/>
+<path class="branch-link" data-parent="A12" data-child="A13" d="M827 968 L873 968"/>
+<path class="branch-link" data-parent="A13" data-child="A14" d="M1135 968 L1181 968"/>
+<path class="branch-link" data-parent="A111" data-child="A112" d="M526 1290 L579 1290"/>
+<path class="branch-link" data-parent="A112" data-child="A113" d="M835 1290 L888 1290"/>
+<path class="branch-link" data-parent="A113" data-child="A114" d="M1144 1290 L1197 1290"/>
+</g>
+<rect x="108" y="405" width="516" height="68" rx="10" fill="#fffefb" stroke="#d4ded5"/>
+<text x="124" y="428" fill="#345c45" font-size="14" font-weight="850">ENGINEERING HANDOFF</text>
+<text x="124" y="451" fill="#3b4d40" font-size="13" font-weight="650">Specifications → feasibility → CAD/CAM → CNC/assembly → QC</text>
+<rect x="1110" y="405" width="460" height="68" rx="10" fill="#fffefb" stroke="#d4ded5"/>
+<text x="1128" y="428" fill="#345c45" font-size="14" font-weight="850">CONCURRENT WORK</text>
+<text x="1128" y="451" fill="#3b4d40" font-size="13" font-weight="650">A1 drafts + A2 feasibility; release remains gated</text>
+<rect x="1230" y="752" width="356" height="57" rx="10" fill="#fffefb" stroke="#d4ded5"/>
+<text x="1245" y="775" fill="#376284" font-size="13" font-weight="850">A1 APPROVAL GATE  /  A14</text>
+<text x="1245" y="795" fill="#51606a" font-size="12" font-weight="650">Revise constraints before design release</text>
+<rect x="1150" y="1074" width="426" height="57" rx="10" fill="#fffefb" stroke="#d4ded5"/>
+<text x="1166" y="1097" fill="#76649a" font-size="13" font-weight="850">EXCEPTION PATH  /  A112 → A113</text>
+<text x="1166" y="1117" fill="#57606e" font-size="12" font-weight="650">Failed validation → trade-off → re-check</text>
+<g id="node-A0" class="layer-obj" data-node="A0" tabindex="0" role="button" aria-label="Select A0: Integrate Modular Furniture Development, Manufacturing &amp; Quality">
+<title>A0 — Integrate Modular Furniture Development, Manufacturing &amp; Quality. Systems Integration Engineer.</title>
+<rect class="select-ring" x="587" y="225" width="526" height="156" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M595 253 l26 -23 h484 l-26 23z" fill="#f9d6d2" stroke="#bd6267" stroke-width="1.7"/>
+<path d="M1105 253 l17 -11 v101 l-17 11z" fill="#f9d6d2" stroke="#bd6267" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="595" y="253" width="510" height="112" rx="5" fill="#fdfdfb" stroke="#bd6267" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="595" y="253" width="510" height="30" rx="5" fill="#bd6267"/>
+<rect x="601" y="260" width="56" height="20" rx="4" fill="#fff" opacity=".96"/>
+<text x="608" y="276" fill="#bd6267" font-size="15" font-weight="950">A0</text>
+<path d="M1073 275 v-9 l5 4 4 -4 5 4 v-8 h4 v13z M1076 275 v-3 h3 M1083 275 v-3 h3" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="605" y="301" fill="#253a30" font-size="18" font-weight="850">INTEGRATED FORMA FACTORY</text>
+<text x="605" y="325" fill="#44544b" font-size="16" font-weight="650">Customer configuration → built and verified modular furniture</text>
+<path d="M605 335 H1095" stroke="#d4ddd5"/>
+<text x="605" y="352" fill="#43554a" font-size="13" font-weight="850">OWNER: SYSTEMS INTEGRATION ENGINEER</text>
+</g>
+<g id="node-A1" class="layer-obj" data-node="A1" tabindex="0" role="button" aria-label="Select A1: Requirements Analysis. Responsible engineer: Product Requirements Engineer. Output: Approved requirements.">
+<title>A1 — Requirements Analysis. Responsible: Product Requirements Engineer. Output: Approved requirements.</title>
+<rect class="select-ring" x="210" y="546" width="236" height="186" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M218 574 l26 -23 h194 l-26 23z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7"/>
+<path d="M438 574 l17 -11 v131 l-17 11z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="218" y="574" width="220" height="142" rx="5" fill="#fdfdfb" stroke="#488964" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="218" y="574" width="220" height="27" rx="5" fill="#488964"/>
+<rect x="224" y="581" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="231" y="595" fill="#488964" font-size="13" font-weight="950">A1</text>
+<path d="M406 584 h18 v8 h-18 z M411 584 v5 M416 584 v3 M421 584 v5" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="228" y="620" fill="#253a30" font-size="14" font-weight="850">REQUIREMENTS</text>
+<text x="228" y="641" fill="#495b50" font-size="12" font-weight="650">Customer fit / use / loads</text>
+<path d="M228 652 H428" stroke="#d8e1d9"/>
+<text x="228.0" y="667" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="228.0" y="682" fill="#263f2f" font-size="11" font-weight="720">Product Requirements Engineer</text><text x="228.0" y="707.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Approved requirements</text></g>
+<g id="node-A2" class="layer-obj" data-node="A2" tabindex="0" role="button" aria-label="Select A2: System Analysis. Responsible engineer: Manufacturing Systems Engineer. Output: Manufacturing feasibility.">
+<title>A2 — System Analysis. Responsible: Manufacturing Systems Engineer. Output: Manufacturing feasibility.</title>
+<rect class="select-ring" x="470" y="546" width="236" height="186" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M478 574 l26 -23 h194 l-26 23z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7"/>
+<path d="M698 574 l17 -11 v131 l-17 11z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="478" y="574" width="220" height="142" rx="5" fill="#fdfdfb" stroke="#488964" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="478" y="574" width="220" height="27" rx="5" fill="#488964"/>
+<rect x="484" y="581" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="491" y="595" fill="#488964" font-size="13" font-weight="950">A2</text>
+<circle cx="675" cy="588" r="7" fill="none" stroke="#f4fff7" stroke-width="1.5"/><circle cx="675" cy="588" r="2.3" fill="#f4fff7"/>
+<text x="488" y="620" fill="#253a30" font-size="14" font-weight="850">SYSTEM ANALYSIS</text>
+<text x="488" y="641" fill="#495b50" font-size="12" font-weight="650">Materials / capacity / flow</text>
+<path d="M488 652 H688" stroke="#d8e1d9"/>
+<text x="488.0" y="667" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="488.0" y="682" fill="#263f2f" font-size="11" font-weight="720">Manufacturing Systems Engineer</text><text x="488.0" y="707.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Manufacturing feasibility</text></g>
+<g id="node-A3" class="layer-obj" data-node="A3" tabindex="0" role="button" aria-label="Select A3: System Design. Responsible engineer: Mechanical Design Engineer. Output: Released design package.">
+<title>A3 — System Design. Responsible: Mechanical Design Engineer. Output: Released design package.</title>
+<rect class="select-ring" x="730" y="546" width="236" height="186" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M738 574 l26 -23 h194 l-26 23z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7"/>
+<path d="M958 574 l17 -11 v131 l-17 11z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="738" y="574" width="220" height="142" rx="5" fill="#fdfdfb" stroke="#488964" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="738" y="574" width="220" height="27" rx="5" fill="#488964"/>
+<rect x="744" y="581" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="751" y="595" fill="#488964" font-size="13" font-weight="950">A3</text>
+<path d="M926 591 l9 -8 9 8 -9 8z M935 583 v16 M926 591 l9 8 9 -8" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="748" y="620" fill="#253a30" font-size="14" font-weight="850">SYSTEM DESIGN</text>
+<text x="748" y="641" fill="#495b50" font-size="12" font-weight="650">Parts / joints / CAD-CAM</text>
+<path d="M748 652 H948" stroke="#d8e1d9"/>
+<text x="748.0" y="667" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="748.0" y="682" fill="#263f2f" font-size="11" font-weight="720">Mechanical Design Engineer</text><text x="748.0" y="707.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Released design package</text></g>
+<g id="node-A4" class="layer-obj" data-node="A4" tabindex="0" role="button" aria-label="Select A4: System Implementation. Responsible engineer: Manufacturing / Production Engineer. Output: Modules + production records.">
+<title>A4 — System Implementation. Responsible: Manufacturing / Production Engineer. Output: Modules + production records.</title>
+<rect class="select-ring" x="990" y="546" width="236" height="186" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M998 574 l26 -23 h194 l-26 23z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7"/>
+<path d="M1218 574 l17 -11 v131 l-17 11z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="998" y="574" width="220" height="142" rx="5" fill="#fdfdfb" stroke="#488964" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="998" y="574" width="220" height="27" rx="5" fill="#488964"/>
+<rect x="1004" y="581" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="1011" y="595" fill="#488964" font-size="13" font-weight="950">A4</text>
+<path d="M1186 596 v-9 l5 4 4 -4 5 4 v-8 h4 v13z M1189 596 v-3 h3 M1196 596 v-3 h3" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="1008" y="620" fill="#253a30" font-size="14" font-weight="850">IMPLEMENTATION</text>
+<text x="1008" y="641" fill="#495b50" font-size="12" font-weight="650">CNC / fixtures / assembly</text>
+<path d="M1008 652 H1208" stroke="#d8e1d9"/>
+<text x="1008.0" y="667" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="1008.0" y="682" fill="#263f2f" font-size="11" font-weight="720">Manufacturing / Production</text><text x="1008.0" y="695" fill="#263f2f" font-size="11" font-weight="720">Engineer</text><text x="1008.0" y="707.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Modules + production records</text></g>
+<g id="node-A5" class="layer-obj" data-node="A5" tabindex="0" role="button" aria-label="Select A5: System Test &amp; Continuous Improvement. Responsible engineer: Quality Engineer. Output: Inspection + improvement actions.">
+<title>A5 — System Test &amp; Continuous Improvement. Responsible: Quality Engineer. Output: Inspection + improvement actions.</title>
+<rect class="select-ring" x="1250" y="546" width="236" height="186" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M1258 574 l26 -23 h194 l-26 23z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7"/>
+<path d="M1478 574 l17 -11 v131 l-17 11z" fill="#c5e3cf" stroke="#488964" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="1258" y="574" width="220" height="142" rx="5" fill="#fdfdfb" stroke="#488964" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="1258" y="574" width="220" height="27" rx="5" fill="#488964"/>
+<rect x="1264" y="581" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="1271" y="595" fill="#488964" font-size="13" font-weight="950">A5</text>
+<path d="M1447 589 l5 5 11 -11" fill="none" stroke="#f4fff7" stroke-width="2"/>
+<text x="1268" y="620" fill="#253a30" font-size="14" font-weight="850">TEST + IMPROVE</text>
+<text x="1268" y="641" fill="#495b50" font-size="12" font-weight="650">Inspect / trend / correct</text>
+<path d="M1268 652 H1468" stroke="#d8e1d9"/>
+<text x="1268.0" y="667" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="1268.0" y="682" fill="#263f2f" font-size="11" font-weight="720">Quality Engineer</text><text x="1268.0" y="707.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Inspection + feedback</text></g>
+<g id="node-A11" class="layer-obj" data-node="A11" tabindex="0" role="button" aria-label="Select A11: Capture &amp; Validate Customer Configuration. Responsible engineer: Customer Configuration Engineer. Output: Validated configuration.">
+<title>A11 — Capture &amp; Validate Customer Configuration. Responsible: Customer Configuration Engineer. Output: Validated configuration.</title>
+<rect class="select-ring" x="262" y="871" width="258" height="190" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M270 899 l26 -23 h216 l-26 23z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7"/>
+<path d="M512 899 l17 -11 v135 l-17 11z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="270" y="899" width="242" height="146" rx="5" fill="#fdfdfb" stroke="#437fab" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="270" y="899" width="242" height="27" rx="5" fill="#437fab"/>
+<rect x="276" y="906" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="283" y="920" fill="#437fab" font-size="13" font-weight="950">A11</text>
+<path d="M480 909 h18 v8 h-18 z M485 909 v5 M490 909 v3 M495 909 v5" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="280" y="945" fill="#253a30" font-size="13" font-weight="850">CUSTOMER CONFIGURATION</text>
+<text x="280" y="966" fill="#495b50" font-size="12" font-weight="650">Capture, validate, decide, record</text>
+<path d="M280 977 H502" stroke="#d8e1d9"/>
+<text x="280.0" y="992" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="280.0" y="1007" fill="#263f2f" font-size="11" font-weight="720">Customer Configuration</text><text x="280.0" y="1020" fill="#263f2f" font-size="11" font-weight="720">Engineer</text><text x="280.0" y="1036.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Validated configuration</text></g>
+<g id="node-A12" class="layer-obj" data-node="A12" tabindex="0" role="button" aria-label="Select A12: Translate Needs into Engineering Specifications. Responsible engineer: Product Requirements Engineer. Output: Testable specifications.">
+<title>A12 — Translate Needs into Engineering Specifications. Responsible: Product Requirements Engineer. Output: Testable specifications.</title>
+<rect class="select-ring" x="570" y="871" width="258" height="190" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M578 899 l26 -23 h216 l-26 23z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7"/>
+<path d="M820 899 l17 -11 v135 l-17 11z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="578" y="899" width="242" height="146" rx="5" fill="#fdfdfb" stroke="#437fab" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="578" y="899" width="242" height="27" rx="5" fill="#437fab"/>
+<rect x="584" y="906" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="591" y="920" fill="#437fab" font-size="13" font-weight="950">A12</text>
+<path d="M788 916 l9 -8 9 8 -9 8z M797 908 v16 M788 916 l9 8 9 -8" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="588" y="945" fill="#253a30" font-size="13" font-weight="850">ENGINEERING SPECS</text>
+<text x="588" y="966" fill="#495b50" font-size="12" font-weight="650">Dimensions / loads / interfaces</text>
+<path d="M588 977 H810" stroke="#d8e1d9"/>
+<text x="588.0" y="992" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="588.0" y="1007" fill="#263f2f" font-size="11" font-weight="720">Product Requirements Engineer</text><text x="588.0" y="1036.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Testable specifications</text></g>
+<g id="node-A13" class="layer-obj" data-node="A13" tabindex="0" role="button" aria-label="Select A13: Review Safety &amp; Sustainability Constraints. Responsible engineer: Safety / Sustainability Engineer. Output: Safety and materials review.">
+<title>A13 — Review Safety &amp; Sustainability Constraints. Responsible: Safety / Sustainability Engineer. Output: Safety and materials review.</title>
+<rect class="select-ring" x="878" y="871" width="258" height="190" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M886 899 l26 -23 h216 l-26 23z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7"/>
+<path d="M1128 899 l17 -11 v135 l-17 11z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="886" y="899" width="242" height="146" rx="5" fill="#fdfdfb" stroke="#437fab" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="886" y="899" width="242" height="27" rx="5" fill="#437fab"/>
+<rect x="892" y="906" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="899" y="920" fill="#437fab" font-size="13" font-weight="950">A13</text>
+<path d="M1097 914 l5 5 11 -11" fill="none" stroke="#f4fff7" stroke-width="2"/>
+<text x="896" y="945" fill="#253a30" font-size="13" font-weight="850">SAFETY + MATERIALS</text>
+<text x="896" y="966" fill="#495b50" font-size="12" font-weight="650">Stability / hazards / waste</text>
+<path d="M896 977 H1118" stroke="#d8e1d9"/>
+<text x="896.0" y="992" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="896.0" y="1007" fill="#263f2f" font-size="11" font-weight="720">Safety / Sustainability</text><text x="896.0" y="1020" fill="#263f2f" font-size="11" font-weight="720">Engineer</text><text x="896.0" y="1036.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Safety and materials review</text></g>
+<g id="node-A14" class="layer-obj" data-node="A14" tabindex="0" role="button" aria-label="Select A14: Approve &amp; Release Requirements Baseline. Responsible engineer: Systems Integration Engineer. Output: Approved requirements baseline.">
+<title>A14 — Approve &amp; Release Requirements Baseline. Responsible: Systems Integration Engineer. Output: Approved requirements baseline.</title>
+<rect class="select-ring" x="1186" y="871" width="258" height="190" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M1194 899 l26 -23 h216 l-26 23z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7"/>
+<path d="M1436 899 l17 -11 v135 l-17 11z" fill="#c6dff0" stroke="#437fab" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="1194" y="899" width="242" height="146" rx="5" fill="#fdfdfb" stroke="#437fab" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="1194" y="899" width="242" height="27" rx="5" fill="#437fab"/>
+<rect x="1200" y="906" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="1207" y="920" fill="#437fab" font-size="13" font-weight="950">A14</text>
+<path d="M1405 914 l5 5 11 -11" fill="none" stroke="#f4fff7" stroke-width="2"/>
+<text x="1204" y="945" fill="#253a30" font-size="13" font-weight="850">BASELINE APPROVAL</text>
+<text x="1204" y="966" fill="#495b50" font-size="12" font-weight="650">Reconcile and release revision</text>
+<path d="M1204 977 H1426" stroke="#d8e1d9"/>
+<text x="1204.0" y="992" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="1204.0" y="1007" fill="#263f2f" font-size="11" font-weight="720">Systems Integration Engineer</text><text x="1204.0" y="1036.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Approved requirements baseline</text></g>
+<g id="node-A111" class="layer-obj" data-node="A111" tabindex="0" role="button" aria-label="Select A111: Capture Room Dimensions &amp; Intended Use. Responsible engineer: Customer Configuration Specialist. Output: Customer measurement record.">
+<title>A111 — Capture Room Dimensions &amp; Intended Use. Responsible: Customer Configuration Specialist. Output: Customer measurement record.</title>
+<rect class="select-ring" x="275" y="1193" width="252" height="191" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M283 1221 l26 -23 h210 l-26 23z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7"/>
+<path d="M519 1221 l17 -11 v136 l-17 11z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="283" y="1221" width="236" height="147" rx="5" fill="#fdfdfb" stroke="#8264a9" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="283" y="1221" width="236" height="27" rx="5" fill="#8264a9"/>
+<rect x="289" y="1228" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="296" y="1242" fill="#8264a9" font-size="13" font-weight="950">A111</text>
+<path d="M487 1231 h18 v8 h-18 z M492 1231 v5 M497 1231 v3 M502 1231 v5" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="293" y="1267" fill="#253a30" font-size="13" font-weight="850">CAPTURE SOURCE DATA</text>
+<text x="293" y="1288" fill="#495b50" font-size="12" font-weight="650">Room / user / module choices</text>
+<path d="M293 1299 H509" stroke="#d8e1d9"/>
+<text x="293.0" y="1314" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="293.0" y="1329" fill="#263f2f" font-size="11" font-weight="720">Customer Configuration</text><text x="293.0" y="1342" fill="#263f2f" font-size="11" font-weight="720">Specialist</text><text x="293.0" y="1359.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Customer measurement record</text></g>
+<g id="node-A112" class="layer-obj" data-node="A112" tabindex="0" role="button" aria-label="Select A112: Validate Geometry, Ergonomics &amp; Compatibility. Responsible engineer: Product / Human Factors Engineer. Output: Validation or exception report.">
+<title>A112 — Validate Geometry, Ergonomics &amp; Compatibility. Responsible: Product / Human Factors Engineer. Output: Validation or exception report.</title>
+<rect class="select-ring" x="584" y="1193" width="252" height="191" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M592 1221 l26 -23 h210 l-26 23z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7"/>
+<path d="M828 1221 l17 -11 v136 l-17 11z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="592" y="1221" width="236" height="147" rx="5" fill="#fdfdfb" stroke="#8264a9" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="592" y="1221" width="236" height="27" rx="5" fill="#8264a9"/>
+<rect x="598" y="1228" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="605" y="1242" fill="#8264a9" font-size="13" font-weight="950">A112</text>
+<circle cx="805" cy="1235" r="7" fill="none" stroke="#f4fff7" stroke-width="1.5"/><circle cx="805" cy="1235" r="2.3" fill="#f4fff7"/>
+<text x="602" y="1267" fill="#253a30" font-size="13" font-weight="850">VALIDATE + CHECK FIT</text>
+<text x="602" y="1288" fill="#495b50" font-size="12" font-weight="650">Ergonomics / clearance / joints</text>
+<path d="M602 1299 H818" stroke="#d8e1d9"/>
+<text x="602.0" y="1314" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="602.0" y="1329" fill="#263f2f" font-size="11" font-weight="720">Product / Human Factors</text><text x="602.0" y="1342" fill="#263f2f" font-size="11" font-weight="720">Engineer</text><text x="602.0" y="1359.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Validation or exception report</text></g>
+<g id="node-A113" class="layer-obj" data-node="A113" tabindex="0" role="button" aria-label="Select A113: Resolve Product Trade-offs &amp; Obtain Confirmation. Responsible engineer: Product Requirements Engineer. Output: Approved design trade-off.">
+<title>A113 — Resolve Product Trade-offs &amp; Obtain Confirmation. Responsible: Product Requirements Engineer. Output: Approved design trade-off.</title>
+<rect class="select-ring" x="893" y="1193" width="252" height="191" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M901 1221 l26 -23 h210 l-26 23z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7"/>
+<path d="M1137 1221 l17 -11 v136 l-17 11z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="901" y="1221" width="236" height="147" rx="5" fill="#fdfdfb" stroke="#8264a9" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="901" y="1221" width="236" height="27" rx="5" fill="#8264a9"/>
+<rect x="907" y="1228" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="914" y="1242" fill="#8264a9" font-size="13" font-weight="950">A113</text>
+<path d="M1105 1238 l9 -8 9 8 -9 8z M1114 1230 v16 M1105 1238 l9 8 9 -8" fill="none" stroke="#f4fff7" stroke-width="1.5"/>
+<text x="911" y="1267" fill="#253a30" font-size="13" font-weight="850">RESOLVE TRADE-OFFS</text>
+<text x="911" y="1288" fill="#495b50" font-size="12" font-weight="650">Fit / cost / usability choice</text>
+<path d="M911 1299 H1127" stroke="#d8e1d9"/>
+<text x="911.0" y="1314" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="911.0" y="1329" fill="#263f2f" font-size="11" font-weight="720">Product Requirements Engineer</text><text x="911.0" y="1359.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Approved design trade-off</text></g>
+<g id="node-A114" class="layer-obj" data-node="A114" tabindex="0" role="button" aria-label="Select A114: Issue Versioned Customer Configuration Record. Responsible engineer: Configuration / Data Engineer. Output: Configuration ID + revision.">
+<title>A114 — Issue Versioned Customer Configuration Record. Responsible: Configuration / Data Engineer. Output: Configuration ID + revision.</title>
+<rect class="select-ring" x="1202" y="1193" width="252" height="191" rx="12" stroke="#144c33" stroke-width="3" stroke-dasharray="7 5" fill="none" opacity="0"/>
+<path d="M1210 1221 l26 -23 h210 l-26 23z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7"/>
+<path d="M1446 1221 l17 -11 v136 l-17 11z" fill="#d9c9ed" stroke="#8264a9" stroke-width="1.7" opacity=".75"/>
+<rect class="obj-face" x="1210" y="1221" width="236" height="147" rx="5" fill="#fdfdfb" stroke="#8264a9" stroke-width="2.4" filter="url(#nodeShadow)"/>
+<rect x="1210" y="1221" width="236" height="27" rx="5" fill="#8264a9"/>
+<rect x="1216" y="1228" width="49" height="17" rx="4" fill="#fff" opacity=".96"/>
+<text x="1223" y="1242" fill="#8264a9" font-size="13" font-weight="950">A114</text>
+<path d="M1415 1236 l5 5 11 -11" fill="none" stroke="#f4fff7" stroke-width="2"/>
+<text x="1220" y="1267" fill="#253a30" font-size="13" font-weight="850">RELEASE CONFIGURATION</text>
+<text x="1220" y="1288" fill="#495b50" font-size="12" font-weight="650">Version / traceability / link</text>
+<path d="M1220 1299 H1436" stroke="#d8e1d9"/>
+<text x="1220.0" y="1314" fill="#5b695c" font-size="9" font-weight="850">RESPONSIBLE ROLE</text><text x="1220.0" y="1329" fill="#263f2f" font-size="11" font-weight="720">Configuration / Data Engineer</text><text x="1220.0" y="1359.0" fill="#3d5e4b" font-size="10.2" font-weight="650">OUTPUT  Configuration ID + revision</text></g>
+<g><rect x="55" y="1419.0" width="1610" height="42" rx="8" fill="#eff1eb" stroke="#c6d3c9"/>
+<text x="77" y="1446.0" fill="#2f5b43" font-size="16" font-weight="850">A0 → A1–A5 → A11–A14 → A111–A114</text>
+<text x="713" y="1446.0" fill="#46574d" font-size="13" font-weight="650">Dashed = decomposition • Solid = engineering handoff • Feedback controlled by revision</text>
+<text x="1507" y="1446.0" fill="#526b5d" font-size="12" font-weight="850">REV 4.0</text>
+</g></svg>
+</div>
+<div class="diagram-footer"><span>Dashed = parent–child relationship (not material flow)</span><span>Solid = engineering handoff · Quality feedback returns upstream</span><span>Original FORMA engineering diagram · revision 4 · 23 Nov 2026</span></div>
+</div>
+<aside class="detail-pane" aria-label="Selected process specification"><div class="detail-head"><div class="smallcaps">SELECTED ENGINEERING OBJECT · <span id="detailLayer">LAYER 0</span></div><span id="detailCode" class="node-code">A0</span><h2 id="detailTitle">Integrated Modular Furniture Process</h2><p id="detailOwner" class="owner">Systems Integration Engineer</p></div>
+<div class="detail-scroll" aria-live="polite">
+ <div class="trace" id="detailTrace"></div>
+ <div class="at-a-glance"><span class="smallcaps">MAIN DELIVERABLE</span><p id="detailPrimaryOutput" class="primary-output"></p></div>
+ <div class="subhead">What this process does</div><p id="detailDescription" class="description"></p>
+ <div class="subhead">Controlled handoff / decision</div><div class="handoff" id="detailHandoff"></div>
+ <div class="subhead">Expand this branch</div><div id="detailChildren" class="parent-nav"></div>
+ <details class="technical-detail" id="technicalDetail"><summary>Full engineering specification — I / C / O / R</summary><div class="technical-content">
+   <div class="subhead">Responsible engineering team</div><ul class="role-list" id="detailSupport"></ul>
+   <div class="iocri" id="detailIOCR"></div>
+   <p class="fine">I = Input (left) · C = Control (top) · O = Output (right) · R = Resources (bottom).</p>
+ </div></details>
+ <div class="artifacts"><span class="badge">PROJECT MODEL</span> FORMA design proposal, not live factory performance.<p class="fine">Role ownership is illustrative and intended for this engineering model. It is not a verified organizational chart or evidence of fabricated products.</p></div>
+</div></aside>
+</div>
+<div class="layer-guide"><div><h3>How to read this hierarchy</h3><p><b>Layer 0:</b> A0 defines the complete integrated system. <b>Layer 1:</b> A1 through A5 identify the five major factory functions. <b>Layer 2:</b> A11–A14 expand requirements engineering. <b>Layer 3:</b> A111–A114 expand customer configuration into discrete, assigned engineering tasks. Dashed lines mean a parent process has these children. They do <b>not</b> represent movement of parts or information.</p><div class="guide-tags"><span>I · Input / left</span><span>C · Control / above</span><span>O · Output / right</span><span>R · Resources / below</span></div></div><div><h3>Why the relationships matter</h3><p>Layer 1 carries a controlled handoff from requirements through system test, with preliminary requirements and feasibility assessment allowed to overlap. A5 inspection and defect analysis produce feedback to the relevant earlier process. In Layer 3, invalid configurations route through A113 to resolve trade-offs and must be rechecked before A114 issues a controlled record. Each selected object identifies a specialist and a tangible, versioned output.</p><p style="margin-top:9px"><a href="assets/forma-system-process-model.svg" target="_blank">Compare the original LogicChart</a> · <a href="https://www.cimwareukandusa.com/All_IE203/IE203Fall2026.html" target="_blank" rel="noopener">IE203 syllabus</a></p></div></div>
+<details class="glossary"><summary>Engineering terminology and diagram key</summary><div class="glossary-grid">
+ <div><b>Input</b><span>Information or material used by a process; enters from the left.</span></div>
+ <div><b>Control</b><span>Rules, standards, approvals or limits; enters from above.</span></div>
+ <div><b>Output</b><span>Document, decision, component or data produced; exits to the right.</span></div>
+ <div><b>Resources</b><span>People, equipment or software that perform the process; enters from below.</span></div>
+ <div><b>CAD / CAM</b><span>Computer-Aided Design / Computer-Aided Manufacturing.</span></div>
+ <div><b>CNC</b><span>Computer Numerical Control — programmable machining equipment.</span></div>
+ <div><b>BOM</b><span>Bill of Materials — the list of product components.</span></div>
+ <div><b>Feasibility baseline</b><span>Reviewed engineering assumptions that establish whether the proposed system can be produced.</span></div>
+ <div><b>Parent–child dashed line</b><span>Shows process decomposition, not a material transfer.</span></div>
+ <div><b>Solid handoff arrow</b><span>Shows work moving between processes; feedback may require revision.</span></div>
+ </div></details>
+</div>
+<script>
+'use strict';
+const MODEL={"project":"FORMA IE203 Assignment 3","version":"Layered LogicChart V4 — clear roles and guided review","status":"review version; professor/user approval and live deployment pending","context":"Modular FormaDesk furniture used as a concrete representative process, not a statement that a factory is operating","node_order":["A0","A1","A2","A3","A4","A5","A11","A12","A13","A14","A111","A112","A113","A114"],"nodes":{"A0":{"title":"Integrate Modular Furniture Development, Manufacturing & Quality","layer":0,"parent":null,"owner":"Systems Integration Engineer","support":["Industrial Engineer","Mechanical Design Engineer","Manufacturing Engineer","Quality Engineer"],"box":["A0  |  INTEGRATED FORMA FACTORY","Customer configuration → verified modular furniture","Responsible: Systems Integration Engineer","Deliverable: released product + traceable production record"],"I":["Customer configuration and room dimensions","Expected demand and facility constraints"],"C":["Product safety and ergonomic criteria","Cost, schedule, energy and revision-control rules"],"O":["Verified, delivered modular furniture","Approved production, inspection and revision records","Improvement actions linked to measured defects"],"R":["Requirements, industrial, design, production and quality specialists","CAD/CAM, CNC workcell, fixtures, metrology and shared records"],"description":"The systems integration engineer coordinates the flow from product requirements through design, machining, assembly and inspection. Each specialist passes a controlled output to the next stage using a common configuration, work-order and revision identifier. Inspection results and manufacturing problems return to upstream engineering processes as tracked corrective actions rather than informal comments.","handoff":"A0 decomposes into A1, A2, A3, A4 and A5."},"A1":{"title":"Requirements Analysis","layer":1,"parent":"A0","owner":"Product Requirements Engineer","support":["Customer Configuration Specialist","Human Factors Engineer"],"box":["A1  |  REQUIREMENTS ANALYSIS","Capture customer space, use and product needs","Responsible: Product Requirements Engineer","Output: approved requirements baseline"],"I":["FormaDesk layout selection and customer use case","Room, height, load and accessory preferences"],"C":["Platform configuration rules","Ergonomic and safety criteria","Cost and document-revision rules"],"O":["Approved, testable requirement IDs","Validated customer configuration and acceptance criteria"],"R":["Requirements engineer and ergonomic specialist","Web configurator and controlled requirements database"],"description":"The product requirements engineer translates the customer’s FormaDesk configuration into measurable requirements. Room fit, intended loads, adjustable features and permitted module combinations are checked before design release. The resulting requirement identifiers serve both A2 feasibility analysis and A5 product acceptance testing.","handoff":"A1 supplies draft criteria to preliminary A2 analysis and a controlled baseline before A2 approval.","card_output":"Approved requirements"},"A2":{"title":"System Analysis","layer":1,"parent":"A0","owner":"Manufacturing Systems Engineer","support":["Industrial Engineer","Supply Chain / Materials Engineer"],"box":["A2  |  SYSTEM ANALYSIS","Assess material, equipment and capacity feasibility","Responsible: Manufacturing Systems Engineer","Output: feasible system constraints"],"I":["A1 requirements and product configuration","Demand, material availability and equipment capabilities"],"C":["Safety and sustainability limits","Machine work envelope and production cost/lead-time targets"],"O":["Manufacturing-feasibility assessment","Material, capacity, process-risk and equipment constraints"],"R":["Manufacturing systems and industrial engineers","Supplier information, process data and simulation tools"],"description":"The manufacturing systems engineer checks whether the requested furniture can be produced with available stock sizes, tooling and equipment. Industrial engineering analysis examines capacity, cycle time, work-in-process and bottleneck risks while materials engineering reviews supply and substitutions. Feasible limits are returned to A1 when needed and released forward to the A3 design team.","handoff":"A2 may examine preliminary requirements in parallel with A1 but cannot approve a manufacturing baseline until A1 is controlled.","card_output":"Manufacturing feasibility"},"A3":{"title":"System Design","layer":1,"parent":"A0","owner":"Mechanical Design Engineer","support":["CAD/CAM Engineer","Controls / IIoT Engineer"],"box":["A3  |  SYSTEM DESIGN","Define components, joints, tolerances and CNC files","Responsible: Mechanical Design Engineer","Output: revision-controlled design package"],"I":["A1 approved requirements and A2 constraints","Selected modular platform and materials"],"C":["Fit and load acceptance requirements","Dimensioning, tolerance and CNC capability limits"],"O":["Parameterized furniture CAD and drawings","BOM, nesting plan, CNC toolpaths and assembly instructions","Inspection features and digital event schema"],"R":["Mechanical, CAD/CAM and controls engineers","CAD software, CAM tools and technical review process"],"description":"Mechanical design engineers define the FormaDesk module interfaces, hardware and assembly geometry to satisfy the agreed requirements. CAD/CAM engineers turn released geometry into stock layouts, machining operations and operator setup documents. Controls specialists specify which machine events and quality measurements can be linked to the same work order and revision.","handoff":"A3 sends one version-matched design, CAM and inspection package to A4.","card_output":"Released design package"},"A4":{"title":"System Implementation","layer":1,"parent":"A0","owner":"Manufacturing / Production Engineer","support":["CNC Process Engineer","Assembly Technician","Production Planner"],"box":["A4  |  SYSTEM IMPLEMENTATION","Cut, identify and assemble modular components","Responsible: Manufacturing / Production Engineer","Output: assembled furniture + process history"],"I":["A3 released drawings, toolpaths and BOM","Approved sheet material, hardware and work order"],"C":["Workholding, machine guarding and setup instructions","In-process inspection and configuration rules"],"O":["Machined panels, hardware assemblies and finished modules","Work-order traceability, material usage and production events"],"R":["CNC cell, fixtures, measuring tools and assembly station","Production engineer, operator and planning tools"],"description":"The production engineer stages material, tooling and the correct approved job files before a machining run. CNC operations produce individually identified panels that move through fit checks and modular assembly using standardized fixtures and instructions. Operators record component counts, hold events, defects and process times so A5 can evaluate the actual work rather than assumed production performance.","handoff":"A4 transfers finished units and associated measured evidence to A5.","card_output":"Modules + production records"},"A5":{"title":"System Test & Continuous Improvement","layer":1,"parent":"A0","owner":"Quality Engineer","support":["Quality Data Analyst","Continuous Improvement / Industrial Engineer"],"box":["A5  |  TEST & IMPROVEMENT","Inspect, trend defects and verify corrective action","Responsible: Quality Engineer","Output: disposition + verified feedback"],"I":["A4 finished furniture and measurement records","Machine events, inspection findings and service feedback"],"C":["Acceptance criteria tied to A1 requirement IDs","Nonconformance, containment and change-control rules"],"O":["Pass/hold/rework decision and verified test record","Defect trend by time, type and station","Corrective action and controlled change requests"],"R":["Quality and industrial engineers","Gauges, test fixtures, defect dashboard and records system"],"description":"The quality engineer checks critical fit, stability and functional characteristics against the approved configuration and revision. Trend analysis separates recurring defects by type, workstation and production period instead of reporting only a combined defect count. Corrective action findings loop back to A1, A2, A3 or A4, and improvements are verified with new evidence before being adopted.","handoff":"A5 routes accepted products to delivery; nonconformance and trend signals loop back to relevant owners.","card_output":"Inspection + feedback"},"A11":{"title":"Capture & Validate Customer Configuration","layer":2,"parent":"A1","owner":"Customer Configuration Engineer","support":["Human Factors Engineer"],"box":["A11  |  CAPTURE & VALIDATE","Fit / intended use / module selections","Responsible: Customer Configuration Engineer","Output: validated configuration record"],"I":["Customer room dimensions and use case","Proposed FormaDesk modules, finish and accessories"],"C":["Measurement units and accepted value ranges","Compatibility, ergonomic and data-consent rules"],"O":["Validated configuration or flagged exception","Customer requirement source record"],"R":["Configuration engineer and web-form interface","Module compatibility matrix and validation rules"],"description":"The configuration engineer records customer dimensions, working habits and chosen furniture modules in a structured form. Automated checks identify missing or incompatible combinations, while the human factors engineer reviews questionable fit and reach conditions. A validated record is sent to A12 as a traceable source of measurable requirements.","handoff":"A11 decomposes into A111 → A112 → A113 when exceptions exist → A114.","card_output":"Validated configuration"},"A12":{"title":"Translate Needs into Engineering Specifications","layer":2,"parent":"A1","owner":"Product Requirements Engineer","support":["Mechanical Design Engineer","Human Factors Engineer"],"box":["A12  |  DEFINE SPECIFICATIONS","Dimensions / loads / interfaces / tests","Responsible: Product Requirements Engineer","Output: numbered, measurable specifications"],"I":["A11 validated configuration and approved priorities"],"C":["Design vocabulary, requirement-ID and unit conventions","Performance, accessibility and load criteria"],"O":["Requirement matrix for geometry, capacity, ergonomics and finish","Verification method for each requirement"],"R":["Requirements and mechanical engineers","Requirements matrix, drawings and review tools"],"description":"The requirements engineer converts each validated preference into a measurable product or process requirement. For instance, a selected desk configuration must become explicit width, depth, clearance, load and interface requirements, each with units and a verification method. The specification matrix allows design and quality engineers to work from the same acceptance definition.","handoff":"A12 passes a draft testable requirements matrix to A13 and the final draft to A14.","card_output":"Testable specifications"},"A13":{"title":"Review Safety & Sustainability Constraints","layer":2,"parent":"A1","owner":"Safety / Sustainability Engineer","support":["Human Factors Engineer","Materials Engineer"],"box":["A13  |  SAFETY & SUSTAINABILITY","Review hazards, ergonomics, materials and waste","Responsible: Safety / Sustainability Engineer","Output: review findings + limits"],"I":["A12 draft requirements and materials choices"],"C":["Applicable product-safety and facility rules","Internal sustainability and lifecycle goals"],"O":["Safety/ergonomic risk and review register","Approved constraints, material restrictions or corrective requests"],"R":["Safety, materials and human factors specialists","Hazard checklist and material/lifecycle data"],"description":"The safety specialist examines stability, sharp edges, pinching, expected loads and safe assembly requirements for the proposed modular furniture. The materials specialist reviews durability, sourcing, repairability and avoidable material waste. Any critical finding is returned to A12 for revision before A14 authorizes the requirements baseline.","handoff":"A13 can run concurrently with A12 drafting, but all critical findings must be resolved before A14.","card_output":"Safety and materials review"},"A14":{"title":"Approve & Release Requirements Baseline","layer":2,"parent":"A1","owner":"Systems Integration Engineer","support":["Requirements Engineer","Quality Engineer"],"box":["A14  |  APPROVE BASELINE","Reconcile scope, risk, measures and sign-offs","Responsible: Systems Integration Engineer","Output: released requirements revision"],"I":["A12 measurable specification matrix","A13 safety/sustainability review and unresolved-issue log"],"C":["Revision, approval and traceability rules","Required stakeholder and quality approvals"],"O":["Released requirement baseline with version ID","Open/closed issue register and acceptance mapping"],"R":["Systems integrator, product and quality leads","Version control and shared approval register"],"description":"The systems integration engineer confirms that product requirements, capacity assumptions and safety constraints can coexist without unresolved conflicts. Review decisions and open items receive owners, evidence and a documented revision. Once released, the requirement baseline becomes a controlled input for A2, A3 and eventual A5 acceptance tests.","handoff":"A14 is the release gate; a rejected baseline returns to A12 or A13 for correction.","card_output":"Approved requirements baseline"},"A111":{"title":"Capture Room Dimensions & Intended Use","layer":3,"parent":"A11","owner":"Customer Configuration Specialist","support":["Customer/User"],"box":["A111  |  COLLECT SOURCE DATA","Record space, user activity and selected modules","Responsible: Customer Configuration Specialist","Output: complete raw customer-input record"],"I":["Customer space measurements, intended tasks and module choices"],"C":["Required-field list, unit-label convention and consent rules"],"O":["Raw dimension/use-case fields and selected configuration"],"R":["Customer questionnaire, measurement guide and specialist"],"description":"The configuration specialist collects room width, available depth, clearance obstacles and intended work activities for the FormaDesk example. The customer also indicates desired modules, storage, cable routing and any known special-use constraints. All fields include declared units and provenance so A112 can assess them before engineering decisions are made.","handoff":"A111 sends raw measurements and module selections to A112.","card_output":"Customer measurement record"},"A112":{"title":"Validate Geometry, Ergonomics & Compatibility","layer":3,"parent":"A11","owner":"Product / Human Factors Engineer","support":["Mechanical Design Engineer"],"box":["A112  |  CHECK FEASIBILITY","Check fit, units, clearance and module interfaces","Responsible: Product / Human Factors Engineer","Output: validation result or exception list"],"I":["A111 raw measurements and module selections"],"C":["Approved compatibility rules and measurement conventions","Ergonomic bounds and required clearances"],"O":["Validated input set OR rule-specific exception report"],"R":["Product/human factors engineer and rule checker","Approved module/interface data"],"description":"The product engineer checks whether the requested arrangement fits the available space and uses compatible interfaces. Unit errors, missing clearances and conflicting module selections are flagged with the exact failed rule. Valid configurations proceed to A114, while constraints needing customer decisions are routed to A113.","handoff":"A112 → A114 if valid; A112 → A113 if a trade-off decision is required.","card_output":"Validation or exception report"},"A113":{"title":"Resolve Product Trade-offs & Obtain Confirmation","layer":3,"parent":"A11","owner":"Product Requirements Engineer","support":["Customer/User","Manufacturing Systems Engineer"],"box":["A113  |  RESOLVE EXCEPTIONS","Compare alternatives for fit, cost and function","Responsible: Product Requirements Engineer","Output: confirmed configuration decisions"],"I":["A112 conflict/exception list and customer priorities"],"C":["Allowed product alternatives and cost boundaries","Engineering feasibility and approval rules"],"O":["Customer-confirmed alternative with trade-off record","Escalation for unresolved engineering constraints"],"R":["Requirements engineer, customer and option comparison sheet"],"description":"The requirements engineer presents alternatives when the initial design cannot meet every stated preference. Each alternative is compared for fit, functionality, estimated resource implications and manufacturing feasibility before a choice is recorded. Confirmed decisions return to validation when geometry changes and then advance to the versioned record.","handoff":"A113 → A112 if new dimensions must be rechecked; A113 → A114 once approved.","card_output":"Approved design trade-off"},"A114":{"title":"Issue Versioned Customer Configuration Record","layer":3,"parent":"A11","owner":"Configuration / Data Engineer","support":["Product Requirements Engineer"],"box":["A114  |  RELEASE SOURCE RECORD","Package selected modules, dimensions and decisions","Responsible: Configuration / Data Engineer","Output: CFG record + timestamp + revision"],"I":["A112 validated fields and A113 decisions, if any"],"C":["Document naming, versioning, permissions and traceability rules"],"O":["Unique configuration ID and controlled data record","Requirements source link for A12"],"R":["Configuration engineer and shared data repository"],"description":"The data engineer assembles the validated geometry, accepted options and customer decisions into a single controlled configuration object. A new revision is created whenever selected modules or dimensions change, while earlier versions remain traceable. The configuration ID is passed to A12 and later appears on CAD, work-order and inspection records.","handoff":"A114 closes A11 and sends a versioned input to A12.","card_output":"Configuration ID + revision"}},"relationships":[{"source":"A0","target":"A1/A2/A3/A4/A5","style":"DASHED","meaning":"parent-child decomposition; no material or data is transferred by the dashed line"},{"source":"A1","target":"A2","style":"SOLID","meaning":"approved requirements baseline; preliminary feasibility may be concurrent with drafting"},{"source":"A2","target":"A3","style":"SOLID","meaning":"feasible material, capacity and process constraints"},{"source":"A3","target":"A4","style":"SOLID","meaning":"released CAD/CAM/BOM/work instructions + revision IDs"},{"source":"A4","target":"A5","style":"SOLID","meaning":"built product + work-order measurements and event records"},{"source":"A5","target":"A1/A2/A3/A4","style":"DASHED FEEDBACK","meaning":"defect evidence, change request or corrective action to responsible upstream owner"},{"source":"A1","target":"A11/A12/A13/A14","style":"DASHED","meaning":"second-level parent-child decomposition"},{"source":"A11","target":"A12","style":"SOLID","meaning":"validated customer configuration"},{"source":"A12","target":"A13","style":"SOLID","meaning":"draft measurable specification for review"},{"source":"A13","target":"A14","style":"SOLID","meaning":"resolved safety/sustainability findings; A13 may run during A12 drafting"},{"source":"A14","target":"A12/A13","style":"DASHED FEEDBACK","meaning":"rejected approval or requested correction"},{"source":"A11","target":"A111/A112/A113/A114","style":"DASHED","meaning":"third-level parent-child decomposition"},{"source":"A111","target":"A112","style":"SOLID","meaning":"raw customer and room data"},{"source":"A112","target":"A114","style":"SOLID CONDITIONAL","meaning":"passes validation without exception"},{"source":"A112","target":"A113","style":"SOLID CONDITIONAL","meaning":"requires customer trade-off approval"},{"source":"A113","target":"A112","style":"DASHED FEEDBACK","meaning":"changed configuration must be revalidated"},{"source":"A113","target":"A114","style":"SOLID","meaning":"approved choice already validated"},{"source":"A114","target":"A12","style":"SOLID","meaning":"revision-controlled configuration source record"}],"supporting_context":["Autodesk—CAD/CAM reference","Siemens—simulation/digital manufacturing reference","Rockwell Automation—controls/IIoT reference","IKEA—modular/circular design reference"],"illustrative_artifact_ids":["CFG-001","REQ-FD-001","CAD-FD-001","CAM-FD-001","WO-FD-001","QC-FD-001"]};
+const NODES=MODEL.nodes;
+const layerNames={0:'SYSTEM SCOPE',1:'A0: MAIN PROCESSES',2:'A1: REQUIREMENTS',3:'A11: CONFIGURATION'};
+const svg=document.getElementById('formaLayeredSvg');
+const els={code:document.getElementById('detailCode'),title:document.getElementById('detailTitle'),layer:document.getElementById('detailLayer'),owner:document.getElementById('detailOwner'),description:document.getElementById('detailDescription'),support:document.getElementById('detailSupport'),handoff:document.getElementById('detailHandoff'),iocr:document.getElementById('detailIOCR'),trace:document.getElementById('detailTrace'),children:document.getElementById('detailChildren'),primaryOutput:document.getElementById('detailPrimaryOutput')};
+let selected='A0',currentLayer='all',focus=false,roleFilter='';
+const initialVB={x:0,y:0,width:1720,height:1484};
+let vb={...initialVB};
+function setViewBox(){svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.width.toFixed(1)} ${vb.height.toFixed(1)}`)}
+function zoomAt(factor,cx=vb.x+vb.width/2,cy=vb.y+vb.height/2){const newW=Math.max(490,Math.min(2500,vb.width*factor)),newH=newW*1484/1720;const rx=(cx-vb.x)/vb.width,ry=(cy-vb.y)/vb.height;vb={x:cx-rx*newW,y:cy-ry*newH,width:newW,height:newH};setViewBox()}
+function ancestors(id){const a=[];let cursor=id;while(cursor&&NODES[cursor]){a.push(cursor);cursor=NODES[cursor].parent}return a}
+function descendants(id){const v=new Set([id]);let changed=true;while(changed){changed=false;for(const [key,node] of Object.entries(NODES)){if(node.parent&&v.has(node.parent)&&!v.has(key)){v.add(key);changed=true}}}return v}
+function roleMatches(id){const n=NODES[id];return !!n&&(n.owner===roleFilter||(n.support||[]).includes(roleFilter))}
+function highlight(){const branch=new Set([...ancestors(selected),...descendants(selected)]);for(const g of svg.querySelectorAll('.layer-obj')){const id=g.getAttribute('data-node');const n=NODES[id],layerHidden=currentLayer!=='all'&&String(n.layer)!==currentLayer;const branchHidden=focus&&!branch.has(id);const roleMatch=!roleFilter||[n.owner,...(n.support||[])].includes(roleFilter);g.classList.toggle('is-selected',id===selected);g.classList.toggle('is-role-match',!!roleFilter&&roleMatch);g.classList.toggle('is-muted',layerHidden||branchHidden||!roleMatch);g.setAttribute('aria-pressed',String(id===selected))}
+for(const link of svg.querySelectorAll('.branch-link')){const a=link.getAttribute('data-parent'),b=link.getAttribute('data-child'),layerHidden=currentLayer!=='all'&&String(NODES[b]?.layer)!==currentLayer;const roleDim=roleFilter&&(!roleMatches(a)||!roleMatches(b));const dim=layerHidden||(focus&&(!branch.has(a)||!branch.has(b)))||roleDim;link.classList.toggle('is-muted',dim);link.classList.toggle('is-lit',!dim&&(a===selected||b===selected))}
+for(const button of document.querySelectorAll('[data-layer]')){const on=button.dataset.layer===currentLayer;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on))}
+document.getElementById('processJump').value=selected;document.getElementById('roleFilter').value=roleFilter;const available=MODEL.node_order.filter(x=>!roleFilter||roleMatches(x));const position=available.indexOf(selected);document.getElementById('previousProcess').disabled=position<=0;document.getElementById('nextProcess').disabled=position<0||position>=available.length-1;document.getElementById('focusToggle').setAttribute('aria-pressed',String(focus));document.getElementById('focusToggle').textContent=focus?'Show all branches':'Focus selected branch'
+}
+function asList(target,items){target.replaceChildren();for(const val of (items||[])){const li=document.createElement('li');li.textContent=val;target.appendChild(li)}}
+function makeButton(code){const b=document.createElement('button');b.textContent=code;b.type='button';b.title=NODES[code].title;b.addEventListener('click',()=>choose(code));return b}
+function choose(id){const node=NODES[id];if(!node)return;selected=id;els.code.textContent=id;els.title.textContent=node.title;els.layer.textContent=`LAYER ${node.layer} · ${layerNames[node.layer]}`;els.owner.textContent=`ACCOUNTABLE: ${node.owner}`;els.description.textContent=node.description;els.handoff.textContent=node.handoff;els.primaryOutput.textContent=node.O&&node.O.length?node.O[0]:'See controlled process specification';
+asList(els.support,Array.from(new Set([node.owner,...node.support])));els.trace.replaceChildren();const path=ancestors(id).reverse();path.forEach((step,i)=>{if(i){let sep=document.createElement('span');sep.textContent='›';els.trace.appendChild(sep)}els.trace.appendChild(makeButton(step))});els.iocr.replaceChildren();for(const [field,label] of [['I','INPUTS — left'],['C','CONTROLS — top'],['O','OUTPUTS — right'],['R','RESOURCES — bottom']]){const card=document.createElement('div');card.className='io-card';const head=document.createElement('div');head.className='io-title';head.textContent=label;const ul=document.createElement('ul');asList(ul,node[field]);card.append(head,ul);els.iocr.append(card)}els.children.replaceChildren();const children=Object.entries(NODES).filter(([key,n])=>n.parent===id).map(([key])=>key);if(children.length){children.forEach(child=>els.children.appendChild(makeButton(child)))}else{const span=document.createElement('span');span.className='fine';span.textContent='Leaf process: engineering deliverable defined above.';els.children.append(span)}highlight()}
+for(const g of svg.querySelectorAll('.layer-obj')){g.addEventListener('click',()=>{if(roleFilter&&!roleMatches(g.dataset.node)){roleFilter='';updateRoleStatus()}choose(g.dataset.node)});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(roleFilter&&!roleMatches(g.dataset.node)){roleFilter='';updateRoleStatus()}choose(g.dataset.node)}})}
+for(const b of document.querySelectorAll('[data-layer]')){b.addEventListener('click',()=>{currentLayer=b.dataset.layer;highlight()})}
+document.getElementById('focusToggle').addEventListener('click',()=>{focus=!focus;highlight();if(focus)centerSelection(true)});
+// Center the selected object or its parent-child branch without losing the spatial hierarchy.
+function centerSelection(branchMode=false){
+ const ids=branchMode?Array.from(new Set([...ancestors(selected),...descendants(selected)])):[selected];
+ const rects=ids.map(id=>document.getElementById('node-'+id)).filter(Boolean).map(e=>e.getBBox());
+ if(!rects.length)return;
+ const minX=Math.min(...rects.map(b=>b.x)),maxX=Math.max(...rects.map(b=>b.x+b.width));
+ const minY=Math.min(...rects.map(b=>b.y)),maxY=Math.max(...rects.map(b=>b.y+b.height));
+ const contentW=maxX-minX+220,contentH=maxY-minY+200;
+ const newW=Math.min(2000,Math.max(540,contentW,contentH*(1720/1484)));
+ const newH=newW*1484/1720;
+ vb={x:(minX+maxX-newW)/2,y:(minY+maxY-newH)/2,width:newW,height:newH};setViewBox();
+}
+document.getElementById('centerBranch').addEventListener('click',()=>centerSelection(focus));
+const processJump=document.getElementById('processJump'),roleSelect=document.getElementById('roleFilter'),roleStatus=document.getElementById('roleStatus');
+for(const id of MODEL.node_order){const opt=document.createElement('option');opt.value=id;opt.textContent=id+' — '+NODES[id].title;processJump.appendChild(opt)}
+const allRoles=Array.from(new Set(Object.values(NODES).flatMap(n=>[n.owner,...n.support]))).sort((a,b)=>a.localeCompare(b));
+for(const role of allRoles){const opt=document.createElement('option');opt.value=role;opt.textContent=role;roleSelect.appendChild(opt)}
+processJump.addEventListener('change',()=>{roleFilter='';choose(processJump.value);centerSelection(false);updateRoleStatus()});
+roleSelect.addEventListener('change',()=>{roleFilter=roleSelect.value;focus=false;currentLayer='all';const matches=MODEL.node_order.filter(roleMatches);if(matches.length){const accountable=matches.find(id=>NODES[id].owner===roleFilter);choose(accountable||matches[0]);}else highlight();updateRoleStatus();if(matches.length)centerSelection(false)});
+function updateRoleStatus(){const count=MODEL.node_order.filter(roleMatches).length;roleStatus.textContent=roleFilter?roleFilter+': '+count+' matching process'+(count===1?'':'es')+' (owner or supporting role; amber outline marks a match).':'Select a process or choose a role to locate its engineering contributions.'}
+function advance(dir){const available=MODEL.node_order.filter(id=>!roleFilter||roleMatches(id));const idx=available.indexOf(selected);if(idx<0)return;const next=available[idx+dir];if(next){choose(next);centerSelection(false)}}
+document.getElementById('previousProcess').addEventListener('click',()=>advance(-1));
+document.getElementById('nextProcess').addEventListener('click',()=>advance(1));
+document.getElementById('clearFilters').addEventListener('click',()=>{roleFilter='';focus=false;currentLayer='all';choose('A0');vb={...initialVB};setViewBox();updateRoleStatus()});
+
+document.getElementById('zoomIn').addEventListener('click',()=>zoomAt(.77));document.getElementById('zoomOut').addEventListener('click',()=>zoomAt(1.3));document.getElementById('zoomReset').addEventListener('click',()=>{vb={...initialVB};setViewBox()});
+// Zoom about the cursor and pan from blank SVG space; node selection remains click-first.
+svg.addEventListener('wheel',e=>{if(e.ctrlKey||e.shiftKey||e.altKey){return}e.preventDefault();let pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;let mat=svg.getScreenCTM();if(!mat)return;let at=pt.matrixTransform(mat.inverse());zoomAt(e.deltaY>0?1.12:.89,at.x,at.y)},{passive:false});
+let drag=null;
+svg.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.layer-obj'))return;drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};svg.classList.add('dragging');svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const rect=svg.getBoundingClientRect();vb.x=drag.vx-(e.clientX-drag.x)*vb.width/rect.width;vb.y=drag.vy-(e.clientY-drag.y)*vb.height/rect.height;setViewBox()});
+function endDrag(){drag=null;svg.classList.remove('dragging')}svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+choose('A0');updateRoleStatus();
+</script><script>
+(function(){
+  if(window.parent===window) return;
+  let queued=false;
+  function report(){
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(function(){
+      queued=false;
+      const height=Math.ceil(document.body.getBoundingClientRect().bottom + window.scrollY);
+      window.parent.postMessage({type:'FORMA_LAYERED_HEIGHT',height:height},'*');
+    });
+  }
+  window.addEventListener('load',report);
+  window.addEventListener('resize',report);
+  if('ResizeObserver' in window)new ResizeObserver(report).observe(document.body);
+  document.addEventListener('toggle',report,true);
+  report();
+})();
+</script>
+<script>(function(){const b=document.getElementById('downloadHierarchySvg');b?.addEventListener('click',()=>{const svg=document.getElementById('formaLayeredSvg');if(!svg)return;const copy=svg.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');const serialized=new XMLSerializer().serializeToString(copy);const blob=new Blob([serialized],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='FORMA_Assignment3_System_Hierarchy.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)})})();</script></body></html>
